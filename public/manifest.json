@@ -1,15 +1,2 @@
-{
-  "name": "زما AI چټ",
-  "short_name": "AI چټ",
-  "lang": "ps",
-  "dir": "rtl",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#fafaf8",
-  "theme_color": "#2f6fed",
-  "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
-}
+{"name":"ALAM AI","short_name":"ALAM AI","description":"AI chat in Pashto, Arabic, Urdu and English","id":"/","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#0b0b14","theme_color":"#7c5cff","lang":"ps","dir":"rtl",
+"icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
