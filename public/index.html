@@ -50,6 +50,10 @@ textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(
 #send{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;font-weight:800}#send:disabled{opacity:.35}
 #stop{background:var(--ink);color:var(--bg)}
 .note{text-align:center;color:var(--mute);font-size:11px;margin-top:6px}
+.mic{border:1px solid #b18a45;color:#bd9650;background:linear-gradient(145deg,#24221b,#11110f);box-shadow:0 2px 12px #b18a4530}
+.mic.listening{color:#17140e;background:linear-gradient(135deg,#f0d58e,#b18a45);animation:micPulse 1.25s infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 7px #b18a4525,0 0 24px #b18a4580}}
+#voiceLang{max-width:118px}
 
 /* ALAM luxury refresh: warm ivory, charcoal and gold */
 :root{--bg:#f5f1e8;--side:#171714;--ink:#24231f;--mute:#858174;--line:#e4dccb;--a:#b18a45;--b:#dfc17b;--bot:#eee7d9;--code:#171714}
@@ -103,9 +107,9 @@ textarea{color:var(--ink);padding:12px 10px}
 </style></head><body>
 <aside id="side"><div class="brand">ALAM AI</div><button class="nb" id="new"></button><div id="list"></div>
 <div class="row"><select class="sm" id="lang"><option value="ps">پښتو</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option></select><button class="sm" id="theme">◐</button></div></aside>
-<main><header><button class="sm" id="menu">☰</button><select class="sm" id="prov"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="claude">Claude</option></select></header>
+<main><header><button class="sm" id="menu">☰</button><select class="sm" id="voiceLang" aria-label="Voice language"><option value="auto">Auto</option><option value="ps-PS">پښتو</option><option value="ar-SA">العربية</option><option value="ur-PK">اردو</option><option value="en-US">English</option><option value="af-ZA">Afrikaans</option><option value="am-ET">አማርኛ</option><option value="az-AZ">Azərbaycan</option><option value="bn-BD">বাংলা</option><option value="bg-BG">Български</option><option value="zh-CN">中文</option><option value="hr-HR">Hrvatski</option><option value="cs-CZ">Čeština</option><option value="da-DK">Dansk</option><option value="nl-NL">Nederlands</option><option value="fi-FI">Suomi</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="el-GR">Ελληνικά</option><option value="he-IL">עברית</option><option value="hi-IN">हिन्दी</option><option value="hu-HU">Magyar</option><option value="id-ID">Bahasa Indonesia</option><option value="it-IT">Italiano</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ms-MY">Bahasa Melayu</option><option value="no-NO">Norsk</option><option value="fa-IR">فارسی</option><option value="pl-PL">Polski</option><option value="pt-BR">Português</option><option value="ro-RO">Română</option><option value="ru-RU">Русский</option><option value="es-ES">Español</option><option value="sw-KE">Kiswahili</option><option value="sv-SE">Svenska</option><option value="th-TH">ไทย</option><option value="tr-TR">Türkçe</option><option value="uk-UA">Українська</option><option value="vi-VN">Tiếng Việt</option></select><select class="sm" id="prov"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="claude">Claude</option></select></header>
 <div id="msgs"></div>
-<div class="bar"><div class="box"><button class="ib" id="mode">💬</button><textarea id="in" rows="1"></textarea><button class="ib" id="stop" hidden>■</button><button class="ib" id="send">↑</button></div><div class="note" id="note"></div></div></main>
+<div class="bar"><div class="box"><button class="ib" id="mode" aria-label="Image mode">💬</button><button class="ib mic" id="mic" aria-label="Start voice input" title="Start voice input">🎙️</button><textarea id="in" rows="1"></textarea><button class="ib" id="stop" hidden>■</button><button class="ib" id="send">↑</button></div><div class="note" id="note"></div></div></main>
 <script>
 //MD_START
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -153,6 +157,12 @@ ur:{gen:"تصویر بن رہی ہے...",phi:"تصویر بیان کریں...",n
 en:{gen:"Creating image...",phi:"Describe an image...",no_image:"Couldn't create the image. Try another description.",no_image_support:"Choose OpenAI to generate images.",gone:"(image not saved)"}};
 Object.keys(Y).forEach(k=>Object.assign(T[k],Y[k]));
 const $=s=>document.querySelector(s);
+let recognition=null,listening=false;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+function voiceLocale(){const v=$("#voiceLang").value;return v==="auto"?(navigator.language||"en-US"):v}
+function stopListening(){if(recognition){try{recognition.stop()}catch(e){}}listening=false;$("#mic").classList.remove("listening");$("#mic").setAttribute("aria-label","Start voice input");$("#mic").title="Start voice input"}
+function toggleMic(){if(!SpeechRecognition){alert("Voice input is not supported in this browser. Try the latest Chrome or Safari.");return}if(listening){stopListening();return}recognition=new SpeechRecognition();recognition.lang=voiceLocale();recognition.interimResults=true;recognition.continuous=false;let finalText="";recognition.onstart=()=>{listening=true;$("#mic").classList.add("listening");$("#mic").setAttribute("aria-label","Stop voice input");$("#mic").title="Listening…"};recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=text+" ";else interim+=text}$("#in").value=(finalText+interim).trim();grow()};recognition.onerror=()=>stopListening();recognition.onend=()=>{listening=false;$("#mic").classList.remove("listening");$("#mic").setAttribute("aria-label","Start voice input");$("#mic").title="Start voice input"};try{recognition.start()}catch(e){stopListening()}}
+function speakText(text){if(!("speechSynthesis" in window)){alert("Speech playback is not supported in this browser.");return}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);const locale=voiceLocale();utterance.lang=locale==="auto"?(navigator.language||"en-US"):locale;const voices=window.speechSynthesis.getVoices();const match=voices.find(v=>v.lang.toLowerCase()===utterance.lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.split("-")[0].toLowerCase()));if(match)utterance.voice=match;window.speechSynthesis.speak(utterance)}
 let S;try{S=JSON.parse(localStorage.getItem("alam")||"null")}catch(e){}
 S=S||{lang:"ps",theme:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light",prov:"gemini",chats:[],cur:null};
 const save=()=>{for(let k=0;k<40;k++){try{localStorage.setItem("alam",JSON.stringify(S));return}catch(e){let d=false;for(const c of [...S.chats].reverse()){const m=c.msgs.find(x=>x.img||x.svg);if(m){m.img=null;m.svg=null;m.gone=1;m.content="";d=true;break}}if(!d)return}}};
@@ -174,7 +184,7 @@ function msgEl(m,last){
  if(!m.content){c.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'+(m.kind==="img"?' <span style="color:var(--mute);font-size:13px">'+L().gen+"</span>":"");return r}
  const body=el("div");body.innerHTML=md(m.content);c.append(body);
  body.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(b.closest(".cb").querySelector("code").textContent);b.textContent="✓"}catch(e){}});
- const a=el("div","act");const cp=el("button",null,X[S.lang].c);cp.onclick=()=>{try{navigator.clipboard.writeText(m.content)}catch(e){}};a.append(cp);
+ const a=el("div","act");const cp=el("button",null,X[S.lang].c);cp.onclick=()=>{try{navigator.clipboard.writeText(m.content)}catch(e){}};a.append(cp);const sp=el("button",null,"🔊");sp.title="Read answer aloud";sp.setAttribute("aria-label","Read answer aloud");sp.onclick=()=>speakText(m.content);a.append(sp);
  if(last&&!busy){const rt=el("button",null,X[S.lang].r);rt.onclick=retry;a.append(rt)}c.append(a);return r}
 function paint(){const box=$("#msgs"),c=chat();if(!c)return;const near=box.scrollHeight-box.scrollTop-box.clientHeight<140;
  box.replaceChildren(...c.msgs.map((m,i)=>msgEl(m,i===c.msgs.length-1)));if(near)box.scrollTop=box.scrollHeight}
@@ -209,7 +219,7 @@ async function send(again,forceImg){
  }catch(e){if(e&&e.name==="AbortError"){}else{bot.err=1;bot.content=L()[e&&e.code]||L().net}}
  if(!bot.content)c.msgs.pop();
  busy=false;ctl=null;save();render()}
-$("#send").onclick=send;$("#new").onclick=newChat;$("#menu").onclick=()=>$("#side").classList.toggle("open");
+$("#send").onclick=send;$("#mic").onclick=toggleMic;$("#voiceLang").onchange=()=>{if(listening)stopListening()};$("#new").onclick=newChat;$("#menu").onclick=()=>$("#side").classList.toggle("open");
 $("#stop").onclick=()=>{if(ctl)ctl.abort()};$("#mode").onclick=()=>{S.img=!S.img;save();render()};
 $("#lang").onchange=e=>{S.lang=e.target.value;save();render()};$("#prov").onchange=e=>{S.prov=e.target.value;save()};
 $("#theme").onclick=()=>{S.theme=S.theme==="dark"?"light":"dark";save();render()};
