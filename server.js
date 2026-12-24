@@ -82,6 +82,7 @@ app.post("/api/chat", async (req, res) => {
     if (!c) throw new HttpErr(400, "bad_provider");
     if (!Array.isArray(messages) || !messages.length || messages.length > 40) throw new HttpErr(400, "bad_messages");
     const clean = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 8000) }));
+    if (clean.reduce((total, m) => total + m.content.length, 0) > 40000) throw new HttpErr(413, "context_too_large");
     if (!c.key) throw new HttpErr(503, "missing_key");
     const st = !!req.body.stream && mode !== "svg";
     const r = await fetch(p.url(c, st), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", ...p.h(c) },
