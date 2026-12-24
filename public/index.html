@@ -30,10 +30,10 @@ header .sm{flex:0 0 auto}
 #prov{font-weight:600}
 #msgs{width:100%;max-width:850px;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:24px;margin:0 auto;padding:28px 24px 34px;scroll-behavior:smooth}
 .urow{display:flex;justify-content:flex-end;direction:ltr}
-.u{max-width:min(82%,680px);padding:11px 16px;border-radius:19px;background:var(--soft);color:var(--ink);line-height:1.8;white-space:pre-wrap;word-break:break-word;direction:rtl}
+.u{max-width:min(82%,680px);padding:11px 16px;border-radius:18px;background:var(--soft);color:var(--ink);line-height:1.8;white-space:pre-wrap;word-break:break-word;direction:rtl}
 [dir=ltr] .u{direction:ltr}
-.arow{display:flex;align-items:flex-start;gap:12px;padding:2px 0}
-.av{width:30px;height:30px;flex:0 0 30px;margin-top:3px;border-radius:50%;overflow:hidden}
+.arow{display:flex;align-items:flex-start;gap:0;padding:2px 0}
+.av{display:none}
 .av svg{display:block;width:100%;height:100%}
 .ac{flex:1;min-width:0;padding:2px 0;font-size:15.5px;line-height:1.85;word-break:break-word}
 .ac p{margin:0 0 .75em}
@@ -56,7 +56,7 @@ header .sm{flex:0 0 auto}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes typing{50%{opacity:.25}}
 .hero{width:100%;max-width:680px;margin:auto;text-align:center;padding:24px 16px}
-.hero .big{width:64px;height:64px;margin:0 auto 18px;filter:none}
+.hero .big{display:none}
 .hero .big svg{width:100%;height:100%}
 .hero h2{margin:0 0 7px;font-size:27px;font-weight:650;letter-spacing:0}
 .hero p{margin:0 0 25px;color:var(--muted);font-size:15px}
@@ -199,7 +199,7 @@ function stopListening(){if(recognition){try{recognition.stop()}catch(e){}}liste
 function toggleMic(){if(!SpeechRecognition){alert("Voice input is not supported in this browser. Try the latest Chrome or Safari.");return}if(listening){stopListening();return}recognition=new SpeechRecognition();recognition.lang=voiceLocale();recognition.interimResults=true;recognition.continuous=false;let finalText="";recognition.onstart=()=>{listening=true;$("#mic").classList.add("listening");$("#mic").setAttribute("aria-label","Stop voice input");$("#mic").title="Listening…"};recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=text+" ";else interim+=text}$("#in").value=(finalText+interim).trim();grow()};recognition.onerror=e=>{stopListening();const messages={ "not-allowed":"Microphone permission was denied. Allow microphone access in your browser settings.","service-not-allowed":"Speech recognition is blocked by this browser or device.","no-speech":"No speech was detected. Please try again.","audio-capture":"No microphone was found or it is unavailable.","network":"Speech recognition needs an internet connection."};if(e&&e.error&&messages[e.error])alert(messages[e.error]);};recognition.onend=()=>{listening=false;$("#mic").classList.remove("listening");$("#mic").setAttribute("aria-label","Start voice input");$("#mic").title="Start voice input"};try{recognition.start()}catch(e){stopListening()}}
 function speakText(text){if(!("speechSynthesis" in window)){alert("Speech playback is not supported in this browser.");return}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);const locale=voiceLocale();utterance.lang=locale==="auto"?(navigator.language||"en-US"):locale;const voices=window.speechSynthesis.getVoices();const match=voices.find(v=>v.lang.toLowerCase()===utterance.lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.split("-")[0].toLowerCase()));if(match)utterance.voice=match;window.speechSynthesis.speak(utterance)}
 let S;try{S=JSON.parse(localStorage.getItem("alam")||"null")}catch(e){}
-S=S||{lang:"ps",theme:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light",prov:"gemini",chats:[],cur:null};
+S=S||{lang:"ps",theme:"dark",prov:"gemini",chats:[],cur:null};
 const save=()=>{for(let k=0;k<40;k++){try{localStorage.setItem("alam",JSON.stringify(S));return}catch(e){let d=false;for(const c of [...S.chats].reverse()){const m=c.msgs.find(x=>x.img||x.svg);if(m){m.img=null;m.svg=null;m.gone=1;m.content="";d=true;break}}if(!d)return}}};
 function shrink(u){return new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1024/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);try{res(c.toDataURL("image/jpeg",.85))}catch(e){res(u)}};i.onerror=()=>res(u);i.src=u})}
 const L=()=>T[S.lang],chat=()=>S.chats.find(c=>c.id===S.cur);
