@@ -104,6 +104,78 @@ textarea{color:var(--ink);padding:12px 10px}
  .sug button{padding:13px}
 }
 
+
+/* Unified ChatGPT-inspired ALAM interface */
+:root{
+ --bg:#f7f5ef;--side:#171714;--ink:#24231f;--mute:#888273;
+ --line:#e8e2d5;--a:#b38b45;--b:#e2c783;--bot:#eee9df;--code:#171714;
+ color-scheme:light;
+}
+[data-t=dark]{
+ --bg:#11110f;--side:#191916;--ink:#f2eee5;--mute:#aaa18f;
+ --line:#343127;--bot:#24231f;--code:#090908;color-scheme:dark;
+}
+html,body{background:var(--bg)}
+body{font-family:Inter,system-ui,-apple-system,"Noto Naskh Arabic",Tahoma,sans-serif;letter-spacing:0}
+aside{
+ width:276px;padding:18px 14px;gap:12px;
+ background:var(--side);color:#f3eddf;border-inline-end:1px solid #393326;
+}
+.brand{padding:8px 10px 18px;font-size:21px;letter-spacing:1.2px}
+.brand:before{border-radius:10px;background:linear-gradient(145deg,#e5ca8c,#a77c35);color:#17140e}
+.nb{min-height:46px;text-align:start;background:#29271f;color:#f3e6c6;border:1px solid #51452f;border-radius:12px;box-shadow:none}
+.nb:hover{background:#343126;border-color:#b38b45}
+#list{gap:4px}
+.it{min-height:42px;color:#e9e2d4;border-radius:10px;padding:10px 12px}
+.it.on,.it:hover{background:#ffffff12}
+.it i{opacity:.65}
+aside .sm{background:#24231e;color:#eee5d2;border-color:#48402e}
+main{background:var(--bg)}
+header{min-height:64px;padding:10px 22px;background:var(--bg);border-bottom:1px solid var(--line)}
+header .sm{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:11px}
+#prov{font-weight:650}
+#msgs{max-width:850px;padding:30px 24px 34px;gap:26px}
+.urow{padding-inline:3px}
+.u{max-width:min(82%,680px);padding:12px 17px;border-radius:19px 19px 5px 19px;background:var(--bot);color:var(--ink);border:1px solid var(--line);box-shadow:none;line-height:1.8}
+.arow{gap:13px;padding:2px 0}
+.av{width:34px;height:34px;flex-basis:34px;border-radius:11px;overflow:hidden;box-shadow:0 2px 10px #b38b4528}
+.ac{font-size:15.5px;line-height:1.9}
+.ac a{color:var(--a)}
+.ac code{background:var(--bot)}
+.cb{border:1px solid var(--line);border-radius:13px}
+.hero{max-width:720px;padding:32px 18px}
+.hero .big{width:76px;height:76px;margin-bottom:20px}
+.hero h2{font-size:29px;letter-spacing:.3px}
+.hero p{margin-bottom:26px}
+.sug{max-width:620px;gap:11px}
+.sug button{min-height:72px;padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:none;transition:border-color .16s,background .16s}
+.sug button:hover{background:var(--bot);border-color:#b38b45;transform:none}
+.bar{max-width:900px;padding:12px 22px max(14px,env(safe-area-inset-bottom))}
+.box{background:var(--bg);border:1px solid #c8b17f;border-radius:25px;padding:7px 8px;box-shadow:0 5px 24px #17140d0c}
+textarea{min-height:42px;padding:10px 9px;color:var(--ink)}
+.ib{width:40px;height:40px;flex-basis:40px;border-radius:50%}
+#send{background:linear-gradient(145deg,#e0c27d,#ad813b);color:#17140e;box-shadow:none}
+#send:hover{filter:brightness(1.06)}
+#stop{background:#29271f;color:#f2dfad}
+.note{font-size:11px;opacity:.9}
+.act button{padding:6px 9px}
+.err{color:#bd5548}
+@media(max-width:760px){
+ aside{width: min(86vw,320px);padding:14px 12px}
+ header{min-height:58px;padding:8px 10px;gap:6px}
+ header .sm{padding:8px 9px;font-size:12px}
+ #voiceLang{max-width:104px}
+ #prov{max-width:108px}
+ #msgs{padding:20px 14px 24px;gap:21px}
+ .u{max-width:90%}
+ .bar{padding:8px 11px max(12px,env(safe-area-inset-bottom))}
+ .hero{padding:22px 8px}
+ .hero h2{font-size:25px}
+ .sug{grid-template-columns:1fr}
+ .sug button{min-height:56px}
+ .ac{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style></head><body>
 <aside id="side"><div class="brand">ALAM AI</div><button class="nb" id="new"></button><div id="list"></div>
 <div class="row"><select class="sm" id="lang"><option value="ps">پښتو</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option></select><button class="sm" id="theme">◐</button></div></aside>
