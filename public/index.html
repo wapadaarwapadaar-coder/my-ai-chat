@@ -113,6 +113,46 @@ textarea{flex:1;min-width:0;max-height:160px;resize:none;padding:10px 8px;border
 }
 @media(max-width:380px){header{gap:4px}header .sm{font-size:11px;padding:7px 6px}#voiceLang{max-width:88px}#prov{max-width:82px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* ALAM AI ChatGPT-inspired visual refinement — keeps existing app behavior */
+.brand{font-size:14px;letter-spacing:1.4px;padding:10px 10px 17px;gap:11px}
+.brand:before{content:""!important;flex:0 0 27px;width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,#e5c158,#b8941f);box-shadow:0 2px 12px #d4af3730}
+aside{width:272px;flex-basis:272px;gap:7px;padding:14px 12px}
+.navgroup{gap:2px;margin:0 0 8px}
+.navlink{min-height:40px;padding:9px 12px;border-radius:11px;font-weight:500;color:var(--muted);transition:background .15s,color .15s}
+.navlink:hover{background:var(--soft);color:var(--ink)}
+.navlink b{font-size:15px;color:var(--accent)}
+.navlabel{padding:13px 12px 5px;font-size:10px}
+.nb{min-height:42px;border:0;border-radius:12px;background:var(--soft);text-align:center}
+#list{gap:2px}
+.it{min-height:39px;border-radius:10px;font-size:13px;color:var(--muted)}
+.it.on{background:var(--soft);color:var(--ink)}
+header{min-height:58px;border-bottom:0;padding:10px 20px}
+header .sm{border-radius:11px;background:transparent}
+header .sm:hover{background:var(--soft)}
+#msgs{max-width:850px;padding-top:22px}
+.hero{max-width:680px}
+.hero .big{display:none}
+.hero h2{font-size:28px;font-weight:400;letter-spacing:-.5px;margin-bottom:8px}
+.hero h2:before{display:none}
+.hero p{font-size:12px;letter-spacing:1.1px;margin-bottom:24px}
+.sug button{border-radius:15px;background:var(--side);font-size:13px}
+.bar{max-width:900px;padding:10px 22px max(14px,env(safe-area-inset-bottom))}
+.box{gap:7px;padding:8px 9px;border-radius:28px;background:var(--side);border-color:var(--line);box-shadow:0 5px 24px #00000018}
+textarea{font-size:15px;padding:10px 7px}
+.ib{width:38px;height:38px;flex-basis:38px}
+#mode{color:var(--accent);font-size:17px}
+#send{background:var(--accent);color:#111}
+.note{font-size:10px}
+@media(max-width:760px){
+ aside{width:min(84vw,310px);padding:13px 11px}
+ header{min-height:54px;padding:7px 9px}
+ #msgs{padding:16px 14px 20px}
+ .hero h2{font-size:24px}
+ .bar{padding:7px 10px max(12px,env(safe-area-inset-bottom))}
+ .box{border-radius:25px}
+}
+
 </style></head><body>
 <aside id="side"><div class="brand">ALAM AI</div><div class="navgroup" aria-label="Main navigation"><button class="navlink"><b>▧</b> Images</button><button class="navlink"><b>◷</b> Scheduled</button><button class="navlink"><b>▤</b> Library</button><button class="navlink"><b>⚙</b> Customize</button><button class="navlink"><b>⌕</b> Explore</button></div><div class="navlabel">Recent chats</div><button class="nb" id="new"></button><div id="list"></div>
 <div class="row"><select class="sm" id="lang"><option value="ps">پښتو</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option></select><button class="sm" id="theme">◐</button></div></aside>
@@ -232,7 +272,7 @@ function render(){
   x.onclick=e=>{e.stopPropagation();if(currentUser&&c.dbId)sb.from("conversations").delete().eq("id",c.dbId).then(({error})=>{if(error)console.error("Chat delete:",error.message)});S.chats=S.chats.filter(k=>k.id!==c.id);if(S.cur===c.id)S.cur=S.chats[0]?.id||null;save();render()};
   b.onclick=()=>{S.cur=c.id;save();render();$("#side").classList.remove("open")};b.append(sp,x);$("#list").append(b)});
  const box=$("#msgs");const c=chat();
- if(!c||!c.msgs.length){box.replaceChildren();const h=el("div","hero");const bg=el("div","big");bg.innerHTML=LOGO;h.append(bg,el("h2",null,"ALAM AI"),el("p",null,l.sub));
+ if(!c||!c.msgs.length){box.replaceChildren();const h=el("div","hero");const bg=el("div","big");bg.innerHTML=LOGO;h.append(bg,el("h2",null,l.h),el("p",null,"ALAM AI"));
   const g=el("div","sug");l.s.forEach(t=>{const b=el("button",null,t);b.onclick=()=>{$("#in").value=t;send()};g.append(b)});h.append(g);box.append(h)}
  else{paint();box.scrollTop=box.scrollHeight}}
 function selectContext(messages){const selected=[];let chars=0;for(let i=messages.length-1;i>=0&&selected.length<40;i--){const m=messages[i];if(m.err||m.svg||m.img||m.gone||!m.content)continue;const content=String(m.content).slice(0,8000);if(chars+content.length>40000)break;selected.push({role:m.role,content});chars+=content.length}return selected.reverse()}
