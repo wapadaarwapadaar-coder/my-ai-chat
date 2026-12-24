@@ -200,6 +200,7 @@ function render(){
  if(!c||!c.msgs.length){box.replaceChildren();const h=el("div","hero");const bg=el("div","big");bg.innerHTML=LOGO;h.append(bg,el("h2",null,"ALAM AI"),el("p",null,l.sub));
   const g=el("div","sug");l.s.forEach(t=>{const b=el("button",null,t);b.onclick=()=>{$("#in").value=t;send()};g.append(b)});h.append(g);box.append(h)}
  else{paint();box.scrollTop=box.scrollHeight}}
+function selectContext(messages){const selected=[];let chars=0;for(let i=messages.length-1;i>=0&&selected.length<40;i--){const m=messages[i];if(m.err||m.svg||m.img||m.gone||!m.content)continue;const content=String(m.content).slice(0,8000);if(chars+content.length>40000)continue;selected.push({role:m.role,content});chars+=content.length}return selected.reverse()}
 function retry(){const c=chat();if(!c||busy)return;const lm=c.msgs[c.msgs.length-1],wasImg=!!(lm&&(lm.img||lm.svg||lm.kind==="img"));while(c.msgs.length&&c.msgs[c.msgs.length-1].role==="assistant")c.msgs.pop();save();send(true,wasImg)}
 function grow(){const t=$("#in");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,160)+"px"}
 async function send(again,forceImg){
@@ -209,7 +210,7 @@ async function send(again,forceImg){
  busy=true;ctl=new AbortController();c.msgs.push(bot);save();render();
  try{const lu=([...c.msgs].reverse().find(m=>m.role==="user")||{}).content;
   const r=await fetch(img?"/api/image":"/api/chat",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(img?{provider:S.prov,prompt:lu}:{provider:S.prov,mode:"chat",stream:true,messages:c.msgs.slice(0,-1).filter(m=>!m.err&&!m.svg&&!m.img&&!m.gone&&m.content).map(({role,content})=>({role,content}))})});
+   body:JSON.stringify(img?{provider:S.prov,prompt:lu}:{provider:S.prov,mode:"chat",stream:true,messages:selectContext(c.msgs.slice(0,-1))})});
   if(!r.ok){const d=await r.json().catch(()=>({}));throw{code:d.error||"server_error"}}
   if(img){const d=await r.json();if(!d.data)throw{code:"no_image"};bot.img=await shrink("data:"+(d.mime||"image/png")+";base64,"+d.data);bot.content="[image]"}
   else{const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
