@@ -200,7 +200,7 @@ function render(){
  if(!c||!c.msgs.length){box.replaceChildren();const h=el("div","hero");const bg=el("div","big");bg.innerHTML=LOGO;h.append(bg,el("h2",null,"ALAM AI"),el("p",null,l.sub));
   const g=el("div","sug");l.s.forEach(t=>{const b=el("button",null,t);b.onclick=()=>{$("#in").value=t;send()};g.append(b)});h.append(g);box.append(h)}
  else{paint();box.scrollTop=box.scrollHeight}}
-function selectContext(messages){const selected=[];let chars=0;for(let i=messages.length-1;i>=0&&selected.length<40;i--){const m=messages[i];if(m.err||m.svg||m.img||m.gone||!m.content)continue;const content=String(m.content).slice(0,8000);if(chars+content.length>40000)continue;selected.push({role:m.role,content});chars+=content.length}return selected.reverse()}
+function selectContext(messages){const selected=[];let chars=0;for(let i=messages.length-1;i>=0&&selected.length<40;i--){const m=messages[i];if(m.err||m.svg||m.img||m.gone||!m.content)continue;const content=String(m.content).slice(0,8000);if(chars+content.length>40000)break;selected.push({role:m.role,content});chars+=content.length}return selected.reverse()}
 function retry(){const c=chat();if(!c||busy)return;const lm=c.msgs[c.msgs.length-1],wasImg=!!(lm&&(lm.img||lm.svg||lm.kind==="img"));while(c.msgs.length&&c.msgs[c.msgs.length-1].role==="assistant")c.msgs.pop();save();send(true,wasImg)}
 function grow(){const t=$("#in");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,160)+"px"}
 async function send(again,forceImg){
