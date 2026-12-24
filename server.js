@@ -13,9 +13,13 @@ const cfg = () => ({
   gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-flash-latest" },
 });
 class HttpErr extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
-function fail(r) {
+async function fail(r, provider) {
+  let detail = "";
+  try { const d = await r.json(); detail = d.error?.code || d.error?.type || d.error?.message || ""; } catch {}
+  console.error("provider error:", provider, r.status, String(detail).slice(0, 180));
   if (r.status === 401 || r.status === 403) throw new HttpErr(502, "provider_auth");
-  if (r.status === 429) throw new HttpErr(429, "rate_limited");
+  if (r.status === 429) throw new HttpErr(429, "provider_rate_limited");
+  if (r.status === 400) throw new HttpErr(502, "provider_bad_request");
   throw new HttpErr(502, "provider_error");
 }
 const P = {
@@ -44,10 +48,35 @@ function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter((t)
 
 app.get("/api/providers", (_q, res) => { const c = cfg(); res.json(Object.fromEntries(Object.keys(c).map((k) => [k, !!c[k].key]))); });
 
+app.post("/api/image", async (req, res) => {
+  try {
+    if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
+    const { provider = "openai", prompt } = req.body || {};
+    if (provider !== "openai") throw new HttpErr(400, "image_provider_unsupported");
+    const c = cfg().openai;
+    if (!c.key) throw new HttpErr(503, "missing_key");
+    const text = String(prompt || "").trim().slice(0, 4000);
+    if (!text) throw new HttpErr(400, "bad_prompt");
+    const r = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key },
+      body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt: text, size: "1024x1024" })
+    });
+    if (!r.ok) await fail(r, "openai-image");
+    const d = await r.json();
+    const item = d.data?.[0];
+    if (!item?.b64_json) throw new HttpErr(502, "image_response_invalid");
+    res.json({ data: item.b64_json, mime: "image/png" });
+  } catch (e) {
+    if (!e.status) console.error("image error:", e.message);
+    res.status(e.status || 502).json({ error: e.code || "image_error" });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   const ac = new AbortController(); res.on("close", () => ac.abort());
   try {
-    if (limited(req.ip)) throw new HttpErr(429, "rate_limited");
+    if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
     const { provider = "openai", messages, mode = "chat" } = req.body || {};
     const c = cfg()[provider], p = P[provider];
     if (!c) throw new HttpErr(400, "bad_provider");
@@ -57,7 +86,7 @@ app.post("/api/chat", async (req, res) => {
     const st = !!req.body.stream && mode !== "svg";
     const r = await fetch(p.url(c, st), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", ...p.h(c) },
       body: JSON.stringify(p.body(c, clean, mode === "svg" ? SVG_SYS : SYSTEM, st)) });
-    if (!r.ok) fail(r);
+    if (!r.ok) await fail(r, provider);
     if (!st) return res.json({ text: p.once(await r.json()) });
     res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" }); res.flushHeaders();
     try {
