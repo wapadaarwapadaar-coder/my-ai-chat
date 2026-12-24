@@ -4,16 +4,16 @@
 <meta name="theme-color" content="#171714"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ALAM AI"><title>ALAM AI</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--side:#f7f7f8;--ink:#202123;--muted:#777;--line:#e5e5e5;--soft:#f1f1f1;--accent:#202123;--code:#171717}
-[data-t=dark]{color-scheme:dark;--bg:#212121;--side:#171717;--ink:#ececec;--muted:#aaa;--line:#383838;--soft:#303030;--accent:#ececec;--code:#111}
+:root{color-scheme:dark;--bg:#0a0a0a;--side:#111;--ink:#f5f5f5;--muted:#999;--line:#292929;--soft:#1d1d1d;--accent:#d4af37;--code:#111}
+[data-t=light]{color-scheme:light;--bg:#fff;--side:#f7f7f7;--ink:#202020;--muted:#777;--line:#e7e7e7;--soft:#f1f1f1;--accent:#b8941f;--code:#171717}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{height:100dvh;display:flex;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Noto Naskh Arabic",Tahoma,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;cursor:pointer;color:inherit}
 aside{width:260px;flex:0 0 260px;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--side);border-inline-end:1px solid var(--line);z-index:10;transition:transform .2s}
-.brand{font-size:19px;font-weight:700;letter-spacing:.2px;padding:9px 10px 15px;color:var(--ink)}
+.brand{font-size:17px;font-weight:700;letter-spacing:1.5px;padding:10px 10px 15px;color:var(--ink);display:flex;align-items:center;gap:11px}.brand:before{content:"";display:block;width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,#e5c158,#b8941f);box-shadow:0 2px 12px #d4af3730}
 .brand:before{content:none}
-.nb{width:100%;min-height:44px;padding:10px 13px;text-align:start;border:1px solid var(--line);border-radius:12px;background:transparent;font-weight:600}
+.nb{width:100%;min-height:44px;padding:10px 13px;text-align:start;border:1px solid var(--line);border-radius:13px;background:var(--soft);font-weight:600}.navgroup{display:grid;gap:3px;margin:2px 0 8px}.navlink{width:100%;display:flex;align-items:center;gap:11px;min-height:40px;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:start;font-size:13px}.navlink:hover{background:var(--soft)}.navlink b{width:18px;color:var(--accent);font-size:15px;font-weight:500}.navlabel{padding:11px 12px 4px;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase}
 .nb:hover,.sm:hover,.it:hover{background:var(--soft)}
 #list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:3px;padding-top:5px}
 .it{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:9px 10px;border:0;border-radius:9px;background:transparent;text-align:start;font-size:14px}
@@ -30,7 +30,7 @@ header .sm{flex:0 0 auto}
 #prov{font-weight:600}
 #msgs{width:100%;max-width:850px;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:24px;margin:0 auto;padding:28px 24px 34px;scroll-behavior:smooth}
 .urow{display:flex;justify-content:flex-end;direction:ltr}
-.u{max-width:min(82%,680px);padding:11px 16px;border-radius:18px;background:var(--soft);color:var(--ink);line-height:1.8;white-space:pre-wrap;word-break:break-word;direction:rtl}
+.u{max-width:min(82%,680px);padding:11px 17px;border-radius:20px;background:var(--soft);color:var(--ink);line-height:1.8;white-space:pre-wrap;word-break:break-word;direction:rtl;border:1px solid #ffffff08}
 [dir=ltr] .u{direction:ltr}
 .arow{display:flex;align-items:flex-start;gap:0;padding:2px 0}
 .av{display:none}
@@ -58,19 +58,19 @@ header .sm{flex:0 0 auto}
 .hero{width:100%;max-width:680px;margin:auto;text-align:center;padding:24px 16px}
 .hero .big{display:none}
 .hero .big svg{width:100%;height:100%}
-.hero h2{margin:0 0 7px;font-size:27px;font-weight:650;letter-spacing:0}
+.hero h2{margin:0 0 7px;font-size:28px;font-weight:600;letter-spacing:0}.hero h2:before{content:"";display:block;width:34px;height:34px;margin:0 auto 18px;border-radius:11px;background:linear-gradient(135deg,#e5c158,#b8941f);box-shadow:0 4px 20px #d4af3730}
 .hero p{margin:0 0 25px;color:var(--muted);font-size:15px}
 .sug{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:0 auto}
 .sug button{min-height:64px;padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);text-align:start;font-size:14px;line-height:1.6;transition:background .15s}
 .sug button:hover{background:var(--soft)}
 .bar{width:100%;max-width:900px;margin:0 auto;padding:10px 22px max(12px,env(safe-area-inset-bottom))}
-.box{display:flex;align-items:flex-end;gap:5px;padding:7px 8px;border:1px solid #bcbcbc;border-radius:25px;background:var(--bg);box-shadow:0 2px 8px #00000008}
+.box{display:flex;align-items:flex-end;gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:27px;background:var(--side);box-shadow:0 8px 28px #00000020}
 [data-t=dark] .box{border-color:#555;box-shadow:none}
 textarea{flex:1;min-width:0;max-height:160px;resize:none;padding:10px 8px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.6}
 .ib{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:18px}
 .ib:hover{background:var(--soft)}
-#send{background:#202123;color:#fff;font-weight:700}
-[data-t=dark] #send{background:#f1f1f1;color:#171717}
+#send{background:#d4af37;color:#111;font-weight:700}
+[data-t=light] #send{background:#202123;color:#fff}
 #send:disabled{opacity:.35}
 #stop{background:var(--soft);color:var(--ink)}
 .note{margin-top:7px;text-align:center;color:var(--muted);font-size:11px}
@@ -114,10 +114,10 @@ textarea{flex:1;min-width:0;max-height:160px;resize:none;padding:10px 8px;border
 @media(max-width:380px){header{gap:4px}header .sm{font-size:11px;padding:7px 6px}#voiceLang{max-width:88px}#prov{max-width:82px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style></head><body>
-<aside id="side"><div class="brand">ALAM AI</div><button class="nb" id="new"></button><div id="list"></div>
+<aside id="side"><div class="brand">ALAM AI</div><div class="navgroup" aria-label="Main navigation"><button class="navlink"><b>▧</b> Images</button><button class="navlink"><b>◷</b> Scheduled</button><button class="navlink"><b>▤</b> Library</button><button class="navlink"><b>⚙</b> Customize</button><button class="navlink"><b>⌕</b> Explore</button></div><div class="navlabel">Recent chats</div><button class="nb" id="new"></button><div id="list"></div>
 <div class="row"><select class="sm" id="lang"><option value="ps">پښتو</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option></select><button class="sm" id="theme">◐</button></div></aside>
 <div id="authPanel" hidden><div class="authCard"><h3 id="authTitle">ALAM AI account</h3><p id="authHint">Sign in or create an account to sync your chats securely across devices.</p><div class="oauthActions"><button id="googleSignIn" type="button">G Continue with Google</button><button id="appleSignIn" type="button"> Continue with Apple</button></div><div class="authDivider">or continue with email</div><input id="authEmail" type="email" autocomplete="email" placeholder="Email address"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password"><div id="authError" role="status" aria-live="polite"></div><div class="authActions"><button id="authClose" type="button">Close</button><button class="primary" id="authSubmit" type="button">Sign in</button></div><div class="authActions"><button id="authSignup" type="button">Create account</button><button id="authLogout" hidden type="button">Sign out</button></div></div></div>
-<main><header><button class="sm" id="menu">☰</button><select class="sm" id="voiceLang" aria-label="Voice language"><option value="auto">Device language</option><option value="ps-AF">پښتو</option><option value="ar-SA">العربية</option><option value="ur-PK">اردو</option><option value="en-US">English</option><option value="af-ZA">Afrikaans</option><option value="am-ET">አማርኛ</option><option value="az-AZ">Azərbaycan</option><option value="bn-BD">বাংলা</option><option value="bg-BG">Български</option><option value="zh-CN">中文</option><option value="hr-HR">Hrvatski</option><option value="cs-CZ">Čeština</option><option value="da-DK">Dansk</option><option value="nl-NL">Nederlands</option><option value="fi-FI">Suomi</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="el-GR">Ελληνικά</option><option value="he-IL">עברית</option><option value="hi-IN">हिन्दी</option><option value="hu-HU">Magyar</option><option value="id-ID">Bahasa Indonesia</option><option value="it-IT">Italiano</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ms-MY">Bahasa Melayu</option><option value="no-NO">Norsk</option><option value="fa-IR">فارسی</option><option value="pl-PL">Polski</option><option value="pt-BR">Português</option><option value="ro-RO">Română</option><option value="ru-RU">Русский</option><option value="es-ES">Español</option><option value="sw-KE">Kiswahili</option><option value="sv-SE">Svenska</option><option value="th-TH">ไทย</option><option value="tr-TR">Türkçe</option><option value="uk-UA">Українська</option><option value="vi-VN">Tiếng Việt</option></select><select class="sm" id="prov"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="claude">Claude</option></select><button class="sm" id="authBtn">Sign in</button></header>
+<main><header><button class="sm" id="menu">☰</button><button class="sm" id="topNew" type="button" aria-label="New chat">＋</button><select class="sm" id="voiceLang" aria-label="Voice language"><option value="auto">Device language</option><option value="ps-AF">پښتو</option><option value="ar-SA">العربية</option><option value="ur-PK">اردو</option><option value="en-US">English</option><option value="af-ZA">Afrikaans</option><option value="am-ET">አማርኛ</option><option value="az-AZ">Azərbaycan</option><option value="bn-BD">বাংলা</option><option value="bg-BG">Български</option><option value="zh-CN">中文</option><option value="hr-HR">Hrvatski</option><option value="cs-CZ">Čeština</option><option value="da-DK">Dansk</option><option value="nl-NL">Nederlands</option><option value="fi-FI">Suomi</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="el-GR">Ελληνικά</option><option value="he-IL">עברית</option><option value="hi-IN">हिन्दी</option><option value="hu-HU">Magyar</option><option value="id-ID">Bahasa Indonesia</option><option value="it-IT">Italiano</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ms-MY">Bahasa Melayu</option><option value="no-NO">Norsk</option><option value="fa-IR">فارسی</option><option value="pl-PL">Polski</option><option value="pt-BR">Português</option><option value="ro-RO">Română</option><option value="ru-RU">Русский</option><option value="es-ES">Español</option><option value="sw-KE">Kiswahili</option><option value="sv-SE">Svenska</option><option value="th-TH">ไทย</option><option value="tr-TR">Türkçe</option><option value="uk-UA">Українська</option><option value="vi-VN">Tiếng Việt</option></select><select class="sm" id="prov"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="claude">Claude</option></select><button class="sm" id="authBtn">Sign in</button></header>
 <div id="msgs"></div>
 <div class="bar"><div class="box"><button class="ib" id="mode" aria-label="Image mode">💬</button><button class="ib mic" id="mic" aria-label="Start voice input" title="Start voice input">🎙️</button><textarea id="in" rows="1"></textarea><button class="ib" id="stop" hidden>■</button><button class="ib" id="send">↑</button></div><div class="note" id="note"></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -224,7 +224,7 @@ function msgEl(m,last){
 function paint(){const box=$("#msgs"),c=chat();if(!c)return;const near=box.scrollHeight-box.scrollTop-box.clientHeight<140;
  box.replaceChildren(...c.msgs.map((m,i)=>msgEl(m,i===c.msgs.length-1)));if(near)box.scrollTop=box.scrollHeight}
 function render(){
- const l=L();document.documentElement.lang=S.lang;document.documentElement.dir=l.dir;document.body.dataset.t=S.theme;
+ const l=L();document.documentElement.lang=S.lang;document.documentElement.dir=l.dir;document.body.dataset.t=S.theme==="light"?"light":"dark";
  $("#lang").value=S.lang;$("#prov").value=S.prov;$("#new").textContent=l.n;renderAuthButton();$("#in").placeholder=S.img?l.phi:l.ph;$("#note").textContent=l.note;
  $("#send").hidden=busy;$("#stop").hidden=!busy;$("#mode").textContent=S.img?"🎨":"💬";$("#mode").title=X[S.lang].i;
  $("#list").innerHTML="";S.chats.forEach(c=>{const b=el("button","it"+(c.id===S.cur?" on":""));
@@ -255,7 +255,7 @@ async function send(again,forceImg){
  }catch(e){if(e&&e.name==="AbortError"){}else{bot.err=1;bot.content=L()[e&&e.code]||L().net}}
  if(!bot.content)c.msgs.pop();
  busy=false;ctl=null;save();if(currentUser)persistChat(c).catch(e=>{console.error("Chat save:",e.message);$("#authError").textContent="Chat could not be saved to your account."});render()}
-$("#authBtn").onclick=openAuth;$("#authClose").onclick=()=>$("#authPanel").hidden=true;$("#googleSignIn").onclick=()=>oauthSignIn("google");$("#appleSignIn").onclick=()=>oauthSignIn("apple");$("#authSubmit").onclick=()=>authSubmit("login");$("#authSignup").onclick=()=>authSubmit("signup");$("#authLogout").onclick=signOut;$("#send").onclick=send;$("#mic").onclick=toggleMic;$("#voiceLang").onchange=()=>{if(listening)stopListening()};$("#new").onclick=newChat;$("#menu").onclick=()=>$("#side").classList.toggle("open");
+$("#topNew").onclick=newChat;$("#authBtn").onclick=openAuth;$("#authClose").onclick=()=>$("#authPanel").hidden=true;$("#googleSignIn").onclick=()=>oauthSignIn("google");$("#appleSignIn").onclick=()=>oauthSignIn("apple");$("#authSubmit").onclick=()=>authSubmit("login");$("#authSignup").onclick=()=>authSubmit("signup");$("#authLogout").onclick=signOut;$("#send").onclick=send;$("#mic").onclick=toggleMic;$("#voiceLang").onchange=()=>{if(listening)stopListening()};$("#new").onclick=newChat;$("#menu").onclick=()=>$("#side").classList.toggle("open");
 $("#stop").onclick=()=>{if(ctl)ctl.abort()};$("#mode").onclick=()=>{S.img=!S.img;save();render()};
 $("#lang").onchange=e=>{S.lang=e.target.value;save();render()};$("#prov").onchange=e=>{S.prov=e.target.value;save()};
 $("#theme").onclick=()=>{S.theme=S.theme==="dark"?"light":"dark";save();render()};
