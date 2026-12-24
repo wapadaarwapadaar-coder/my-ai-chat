@@ -172,7 +172,7 @@ const SUPABASE_URL="https://bguwwjmebyordxysbsnb.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_sgzrS1LW74C0CB1-qpy4-w_AD_jMQ__";
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let currentUser=null,authBusy=false,cloudSyncing=false;
-function renderAuthButton(){const b=$("#authBtn");if(!b)return;b.textContent=currentUser?(currentUser.email||"Account"):"Sign in";$("#authLogout").hidden=!currentUser;$("#authSignup").hidden=!!currentUser;$("#authEmail").hidden=!!currentUser;$("#authPassword").hidden=!!currentUser;$("#authSubmit").hidden=!!currentUser;$("#authTitle").textContent="ALAM AI account";$("#authHint").textContent=currentUser?"Your chats are syncing to your private account.":"Sign in or create an account to sync your chats securely across devices."}
+function renderAuthButton(){const b=$("#authBtn");if(!b)return;b.textContent=currentUser?(currentUser.email||"Account"):"Sign in";$("#authLogout").hidden=!currentUser;$("#authSignup").hidden=!!currentUser;$("#googleSignIn").hidden=!!currentUser;$("#appleSignIn").hidden=!!currentUser;$(".authDivider").hidden=!!currentUser;$("#authEmail").hidden=!!currentUser;$("#authPassword").hidden=!!currentUser;$("#authSubmit").hidden=!!currentUser;$("#authTitle").textContent="ALAM AI account";$("#authHint").textContent=currentUser?"Your chats are syncing to your private account.":"Sign in or create an account to sync your chats securely across devices."}
 function openAuth(){renderAuthButton();$("#authError").textContent="";$("#authPanel").hidden=false}
 async function oauthSignIn(provider){
  if(!sb){$("#authError").textContent="Account service is not available. Reload the page.";return}
