@@ -5,7 +5,7 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "200kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-const SYSTEM = "You are ALAM AI, a helpful assistant. Reply in the user's language (Pashto, Arabic, Urdu or English). Be clear and accurate. Use ``` fences for code.";
+const SYSTEM = "You are ALAM AI, a helpful multilingual assistant. Reply in the same language the user writes in, across languages and scripts; do not restrict replies to a fixed language list. If the user mixes languages, follow their dominant language or request. Be clear, accurate, and respectful. Use ``` fences for code.";
 const SVG_SYS = "You create SVG illustrations. Output ONLY one complete <svg> element with viewBox=\"0 0 512 512\", rich gradients and layered shapes, no scripts, no external images, no markdown, no explanation.";
 const cfg = () => ({
   openai: { key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || "gpt-4o-mini" },
