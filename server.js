@@ -43,6 +43,8 @@ async function* sse(r) {
     while ((i = b.indexOf("\n")) >= 0) { const l = b.slice(0, i).trim(); b = b.slice(i + 1); if (l.startsWith("data:")) yield l.slice(5).trim(); }
   }
 }
+const MAX_CONTEXT_CHARS = 40000;
+function contextChars(messages) { return messages.reduce((total, m) => total + m.content.length, 0); }
 const hits = new Map();
 function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter((t) => n - t < 60000); a.push(n); hits.set(ip, a); return a.length > 20; }
 
@@ -82,6 +84,7 @@ app.post("/api/chat", async (req, res) => {
     if (!c) throw new HttpErr(400, "bad_provider");
     if (!Array.isArray(messages) || !messages.length || messages.length > 40) throw new HttpErr(400, "bad_messages");
     const clean = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 8000) }));
+    if (contextChars(clean) > MAX_CONTEXT_CHARS) throw new HttpErr(413, "context_too_large");
     if (!c.key) throw new HttpErr(503, "missing_key");
     const st = !!req.body.stream && mode !== "svg";
     const r = await fetch(p.url(c, st), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", ...p.h(c) },
@@ -105,3 +108,4 @@ app.post("/api/chat", async (req, res) => {
 });
 if (require.main === module) { const port = process.env.PORT || 3000; app.listen(port, () => console.log("ALAM AI on " + port)); }
 module.exports = app;
+module.exports.contextChars = contextChars;
