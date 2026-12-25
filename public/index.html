@@ -153,13 +153,76 @@ textarea{font-size:15px;padding:10px 7px}
  .box{border-radius:25px}
 }
 
+
+/* Sidebar and composer layout polish */
+#side{min-height:0;overflow:hidden}
+#side .navgroup{padding-bottom:8px;border-bottom:1px solid var(--line)}
+#side .navlabel{padding:12px 10px 5px;font-size:10px;letter-spacing:1.25px;font-weight:700}
+.pinned-list{display:grid;gap:1px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.pinned-list .it{min-height:34px;font-size:12px;color:var(--muted)}
+#side #list{flex:1;min-height:54px;padding:0 0 5px;overflow:auto}
+#side #new{flex:0 0 auto;margin-top:5px;min-height:40px;border:1px solid var(--line);background:transparent;text-align:center}
+.side-bottom{flex:0 0 auto;margin-top:auto;padding-top:9px;border-top:1px solid var(--line)}
+.profile-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:3px 4px}
+.profile-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:var(--soft);border:1px solid var(--line);color:var(--accent);font-weight:700}
+.profile-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.profile-copy strong{font-size:13px;font-weight:600}.profile-copy small{font-size:11px;color:var(--muted)}
+.profile-gear{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+.profile-gear:hover{background:var(--soft);color:var(--ink)}
+.side-settings{padding:5px 2px 0}.side-settings select{width:100%;background:transparent}
+.attach-wrap{position:relative;flex:0 0 38px;align-self:center}
+#attach{font-size:23px}
+.attach-menu{position:absolute;z-index:25;bottom:calc(100% + 11px);inset-inline-start:0;width:178px;padding:6px;border:1px solid var(--line);border-radius:15px;background:var(--side);box-shadow:0 12px 34px #0005}
+.attach-menu[hidden]{display:none}
+.attach-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:9px 11px;border:0;border-radius:9px;background:transparent;color:var(--ink);text-align:start;font-size:15px}
+.attach-menu button:hover{background:var(--soft)}
+.attach-menu button span{font-size:13px}
+.sound-wave{height:28px;display:flex;align-items:center;gap:2px;padding:0 3px;color:var(--accent)}
+.sound-wave i{display:block;width:2px;height:7px;border-radius:3px;background:currentColor;opacity:.8}
+.sound-wave i:nth-child(2),.sound-wave i:nth-child(4){height:13px}
+.sound-wave i:nth-child(3){height:18px}
+#mode{color:var(--accent);font-size:17px}
+@media(max-width:760px){
+ #side{height:100dvh;max-height:100dvh;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #side .navlink{min-height:37px;padding-top:7px;padding-bottom:7px}
+ #side .navlabel{padding-top:9px}
+ #side #list{min-height:35px}
+ .pinned-list .it{min-height:31px}
+ .side-bottom{padding-top:6px}
+ .profile-row{min-height:43px}
+ .attach-menu{width:166px}
+ .box{align-items:center}
+ textarea{align-self:center}
+}
+
 </style></head><body>
-<aside id="side"><div class="brand">ALAM AI</div><div class="navgroup" aria-label="Main navigation"><button class="navlink"><b>▧</b> Images</button><button class="navlink"><b>◷</b> Scheduled</button><button class="navlink"><b>▤</b> Library</button><button class="navlink"><b>⚙</b> Customize</button><button class="navlink"><b>⌕</b> Explore</button></div><div class="navlabel">Recent chats</div><button class="nb" id="new"></button><div id="list"></div>
-<div class="row"><select class="sm" id="lang"><option value="ps">پښتو</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option></select><button class="sm" id="theme">◐</button></div></aside>
+<aside id="side">
+<div class="brand">ALAM AI</div>
+<div class="navgroup" aria-label="Main navigation">
+<button class="navlink"><b>▧</b> Images</button><button class="navlink"><b>◷</b> Scheduled</button><button class="navlink"><b>▤</b> Library</button><button class="navlink"><b>⚙</b> Customize</button><button class="navlink"><b>⌕</b> Explore</button>
+</div>
+<div class="navlabel">PINNED</div>
+<div class="pinned-list"><button class="it"><span>Riyadh Showroom Ad Script</span></button><button class="it"><span>ALAM MART Campaign Plan</span></button></div>
+<div class="navlabel">RECENT</div>
+<div id="list"></div>
+<button class="nb" id="new"></button>
+<div class="side-bottom">
+<div class="profile-row"><div class="profile-avatar">A</div><div class="profile-copy"><strong>Alam Khan</strong><small>Owner</small></div><button class="profile-gear" id="theme" aria-label="Settings">⚙</button></div>
+<div class="side-settings"><select class="sm" id="lang"><option value="ps">پښتو</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="en">English</option></select></div>
+</div>
+</aside>
 <div id="authPanel" hidden><div class="authCard"><h3 id="authTitle">ALAM AI account</h3><p id="authHint">Sign in or create an account to sync your chats securely across devices.</p><div class="oauthActions"><button id="googleSignIn" type="button">G Continue with Google</button><button id="appleSignIn" type="button"> Continue with Apple</button></div><div class="authDivider">or continue with email</div><input id="authEmail" type="email" autocomplete="email" placeholder="Email address"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password"><div id="authError" role="status" aria-live="polite"></div><div class="authActions"><button id="authClose" type="button">Close</button><button class="primary" id="authSubmit" type="button">Sign in</button></div><div class="authActions"><button id="authSignup" type="button">Create account</button><button id="authLogout" hidden type="button">Sign out</button></div></div></div>
 <main><header><button class="sm" id="menu">☰</button><button class="sm" id="topNew" type="button" aria-label="New chat">＋</button><select class="sm" id="voiceLang" aria-label="Voice language"><option value="auto">Device language</option><option value="ps-AF">پښتو</option><option value="ar-SA">العربية</option><option value="ur-PK">اردو</option><option value="en-US">English</option><option value="af-ZA">Afrikaans</option><option value="am-ET">አማርኛ</option><option value="az-AZ">Azərbaycan</option><option value="bn-BD">বাংলা</option><option value="bg-BG">Български</option><option value="zh-CN">中文</option><option value="hr-HR">Hrvatski</option><option value="cs-CZ">Čeština</option><option value="da-DK">Dansk</option><option value="nl-NL">Nederlands</option><option value="fi-FI">Suomi</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="el-GR">Ελληνικά</option><option value="he-IL">עברית</option><option value="hi-IN">हिन्दी</option><option value="hu-HU">Magyar</option><option value="id-ID">Bahasa Indonesia</option><option value="it-IT">Italiano</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="ms-MY">Bahasa Melayu</option><option value="no-NO">Norsk</option><option value="fa-IR">فارسی</option><option value="pl-PL">Polski</option><option value="pt-BR">Português</option><option value="ro-RO">Română</option><option value="ru-RU">Русский</option><option value="es-ES">Español</option><option value="sw-KE">Kiswahili</option><option value="sv-SE">Svenska</option><option value="th-TH">ไทย</option><option value="tr-TR">Türkçe</option><option value="uk-UA">Українська</option><option value="vi-VN">Tiếng Việt</option></select><select class="sm" id="prov"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="claude">Claude</option></select><button class="sm" id="authBtn">Sign in</button></header>
 <div id="msgs"></div>
-<div class="bar"><div class="box"><button class="ib" id="mode" aria-label="Image mode">💬</button><button class="ib mic" id="mic" aria-label="Start voice input" title="Start voice input">🎙️</button><textarea id="in" rows="1"></textarea><button class="ib" id="stop" hidden>■</button><button class="ib" id="send">↑</button></div><div class="note" id="note"></div></div></main>
+<div class="bar"><div class="box">
+<div class="attach-wrap"><button class="ib" id="attach" aria-label="Add attachment" aria-expanded="false">＋</button>
+<div class="attach-menu" id="attachMenu" hidden><button type="button">▣ <span>Camera</span></button><button type="button">▧ <span>Photos</span></button><button type="button">▤ <span>Files</span></button><button type="button">⌘ <span>Plugins</span></button></div></div>
+<textarea id="in" rows="1"></textarea>
+<button class="ib mic" id="mic" aria-label="Start voice input" title="Start voice input">🎙️</button>
+<span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+<button class="ib" id="mode" aria-label="Image mode" title="Image mode">▧</button>
+<button class="ib" id="stop" hidden>■</button><button class="ib" id="send">↑</button>
+</div><div class="note" id="note"></div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 //MD_START
@@ -295,6 +358,7 @@ async function send(again,forceImg){
  }catch(e){if(e&&e.name==="AbortError"){}else{bot.err=1;bot.content=L()[e&&e.code]||L().net}}
  if(!bot.content)c.msgs.pop();
  busy=false;ctl=null;save();if(currentUser)persistChat(c).catch(e=>{console.error("Chat save:",e.message);$("#authError").textContent="Chat could not be saved to your account."});render()}
+$("#attach").onclick=()=>{const m=$("#attachMenu"),open=m.hidden;m.hidden=!open;$("#attach").setAttribute("aria-expanded",String(open))};document.addEventListener("click",e=>{if(!e.target.closest(".attach-wrap")){$("#attachMenu").hidden=true;$("#attach").setAttribute("aria-expanded","false")}});
 $("#topNew").onclick=newChat;$("#authBtn").onclick=openAuth;$("#authClose").onclick=()=>$("#authPanel").hidden=true;$("#googleSignIn").onclick=()=>oauthSignIn("google");$("#appleSignIn").onclick=()=>oauthSignIn("apple");$("#authSubmit").onclick=()=>authSubmit("login");$("#authSignup").onclick=()=>authSubmit("signup");$("#authLogout").onclick=signOut;$("#send").onclick=send;$("#mic").onclick=toggleMic;$("#voiceLang").onchange=()=>{if(listening)stopListening()};$("#new").onclick=newChat;$("#menu").onclick=()=>$("#side").classList.toggle("open");
 $("#stop").onclick=()=>{if(ctl)ctl.abort()};$("#mode").onclick=()=>{S.img=!S.img;save();render()};
 $("#lang").onchange=e=>{S.lang=e.target.value;save();render()};$("#prov").onchange=e=>{S.prov=e.target.value;save()};
