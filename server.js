@@ -50,25 +50,50 @@ function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter((t)
 
 app.get("/api/providers", (_q, res) => { const c = cfg(); res.json(Object.fromEntries(Object.keys(c).map((k) => [k, !!c[k].key]))); });
 
+const IMAGE_PROVIDERS = {
+  openai: {
+    url: () => "https://api.openai.com/v1/images/generations",
+    headers: (c) => ({ Authorization: "Bearer " + c.key }),
+    body: (c, prompt) => ({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt, size: "1024x1024" }),
+    pick: (d) => d.data?.[0]?.b64_json ? { data: d.data[0].b64_json, mime: "image/png" } : null
+  },
+  gemini: {
+    url: () => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image")}:generateContent`,
+    headers: (c) => ({ "x-goog-api-key": c.key }),
+    body: (c, prompt) => ({
+      contents: [{ role: "user", parts: [{ text: "Generate an image: " + prompt }] }],
+      generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+    }),
+    pick: (d) => {
+      for (const part of d.candidates?.[0]?.content?.parts || []) {
+        const image = part.inlineData || part.inline_data;
+        if (image?.data) return { data: image.data, mime: image.mimeType || image.mime_type || "image/png" };
+      }
+      return null;
+    }
+  }
+};
+
 app.post("/api/image", async (req, res) => {
   try {
     if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
     const { provider = "openai", prompt } = req.body || {};
-    if (provider !== "openai") throw new HttpErr(400, "image_provider_unsupported");
-    const c = cfg().openai;
-    if (!c.key) throw new HttpErr(503, "missing_key");
+    const c = cfg()[provider];
+    const imageProvider = IMAGE_PROVIDERS[provider];
+    if (!c) throw new HttpErr(400, "bad_provider");
+    if (!imageProvider) throw new HttpErr(400, "image_provider_unsupported");
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
-    const r = await fetch("https://api.openai.com/v1/images/generations", {
+    if (!c.key) throw new HttpErr(503, "missing_key");
+    const r = await fetch(imageProvider.url(c), {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key },
-      body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt: text, size: "1024x1024" })
+      headers: { "Content-Type": "application/json", ...imageProvider.headers(c) },
+      body: JSON.stringify(imageProvider.body(c, text))
     });
-    if (!r.ok) await fail(r, "openai-image");
-    const d = await r.json();
-    const item = d.data?.[0];
-    if (!item?.b64_json) throw new HttpErr(502, "image_response_invalid");
-    res.json({ data: item.b64_json, mime: "image/png" });
+    if (!r.ok) await fail(r, provider + "-image");
+    const image = imageProvider.pick(await r.json());
+    if (!image) throw new HttpErr(502, "image_response_invalid");
+    res.json(image);
   } catch (e) {
     if (!e.status) console.error("image error:", e.message);
     res.status(e.status || 502).json({ error: e.code || "image_error" });
