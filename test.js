@@ -9,7 +9,7 @@ test("health: provider configuration endpoint returns known providers", async (t
   const response = await fetch("http://127.0.0.1:" + address.port + "/api/providers");
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.deepEqual(Object.keys(body).sort(), ["claude", "gemini", "openai", "stability"]);
+  assert.deepEqual(Object.keys(body).sort(), ["claude", "gemini", "openai"]);
   for (const value of Object.values(body)) assert.equal(typeof value, "boolean");
 });
 
