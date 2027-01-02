@@ -87,7 +87,7 @@ const IMAGE_PROVIDERS = {
   cloudflare: {
     request: async (c, prompt) => {
       if (!c.accountId) throw new HttpErr(503, "missing_cloudflare_account_id");
-      const model = encodeURIComponent(c.model);
+      const model = c.model;
       const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${c.accountId}/ai/run/${model}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key },
@@ -126,13 +126,13 @@ const IMAGE_PROVIDERS = {
 app.post("/api/image", async (req, res) => {
   try {
     if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
-    const { provider = "openai", prompt } = req.body || {};
+    const { provider: requestedProvider, prompt } = req.body || {};
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
+    const settings = cfg();
+    const provider = requestedProvider || (settings.cloudflare.key && settings.cloudflare.accountId ? "cloudflare" : "openai");
     if (provider === "claude") throw new HttpErr(400, "image_provider_unsupported");
     if (!["openai", "gemini", "stability", "cloudflare"].includes(provider)) throw new HttpErr(400, "bad_provider");
-
-    const settings = cfg();
     const order = [provider, "cloudflare", "openai", "gemini", "stability"].filter((name, i, all) => all.indexOf(name) === i);
     const attempted = [];
     let lastError = null;
