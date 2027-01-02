@@ -9,7 +9,7 @@ test("health: provider configuration endpoint returns known providers", async (t
   const response = await fetch("http://127.0.0.1:" + address.port + "/api/providers");
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.deepEqual(Object.keys(body).sort(), ["claude", "gemini", "openai"]);
+  assert.deepEqual(Object.keys(body).sort(), ["claude", "gemini", "openai", "stability"]);
   for (const value of Object.values(body)) assert.equal(typeof value, "boolean");
 });
 
@@ -67,4 +67,44 @@ test("image route clearly rejects providers without image support", async (t) =>
   });
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "image_provider_unsupported" });
+});
+
+test("Gemini rate limits fall back to Stability when configured", async (t) => {
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const oldGemini = process.env.GEMINI_API_KEY;
+  const oldStability = process.env.STABILITY_API_KEY;
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.STABILITY_API_KEY = "test-stability-key";
+  const realFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push(String(url));
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return new Response(JSON.stringify({ error: { message: "quota exceeded" } }), {
+        status: 429, headers: { "Content-Type": "application/json" }
+      });
+    }
+    return new Response(Buffer.from("png-data"), {
+      status: 200, headers: { "Content-Type": "image/png" }
+    });
+  };
+  try {
+    const response = await realFetch("http://127.0.0.1:" + server.address().port + "/api/image", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "gemini", prompt: "A gold chair" })
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.data, Buffer.from("png-data").toString("base64"));
+    assert.equal(body.mime, "image/png");
+    assert.equal(calls.length, 2);
+    assert.match(calls[1], /api.stability.ai\/v2beta\/stable-image\/generate\/core$/);
+  } finally {
+    global.fetch = realFetch;
+    if (oldGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = oldGemini;
+    if (oldStability === undefined) delete process.env.STABILITY_API_KEY;
+    else process.env.STABILITY_API_KEY = oldStability;
+  }
 });
