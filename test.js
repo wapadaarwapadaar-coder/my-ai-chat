@@ -108,3 +108,40 @@ test("Gemini rate limits fall back to Stability when configured", async (t) => {
     else process.env.STABILITY_API_KEY = oldStability;
   }
 });
+
+
+test("Cloudflare Workers AI generates an image through the REST API", async (t) => {
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const oldToken = process.env.CLOUDFLARE_API_TOKEN;
+  const oldAccount = process.env.CLOUDFLARE_ACCOUNT_ID;
+  process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-token";
+  process.env.CLOUDFLARE_ACCOUNT_ID = "test-account-id";
+  const realFetch = global.fetch;
+  let requestedUrl = "";
+  let requestedOptions;
+  global.fetch = async (url, options) => {
+    requestedUrl = String(url);
+    requestedOptions = options;
+    return new Response(JSON.stringify({ result: { image: "aGVsbG8=" }, success: true }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await realFetch("http://127.0.0.1:" + server.address().port + "/api/image", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "cloudflare", prompt: "A gold chair" })
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { data: "aGVsbG8=", mime: "image/jpeg" });
+    assert.match(requestedUrl, /accounts\/test-account-id\/ai\/run\/@cf%2Fblack-forest-labs%2Fflux-1-schnell$/);
+    assert.equal(requestedOptions.headers.Authorization, "Bearer test-cloudflare-token");
+    assert.deepEqual(JSON.parse(requestedOptions.body), { prompt: "A gold chair" });
+  } finally {
+    global.fetch = realFetch;
+    if (oldToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN;
+    else process.env.CLOUDFLARE_API_TOKEN = oldToken;
+    if (oldAccount === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    else process.env.CLOUDFLARE_ACCOUNT_ID = oldAccount;
+  }
+});
