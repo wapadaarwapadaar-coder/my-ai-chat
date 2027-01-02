@@ -106,6 +106,7 @@ app.post("/api/image", async (req, res) => {
     const { provider = "openai", prompt } = req.body || {};
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
+    if (provider === "claude") throw new HttpErr(400, "image_provider_unsupported");
     if (!["openai", "gemini", "stability"].includes(provider)) throw new HttpErr(400, "bad_provider");
 
     const settings = cfg();
