@@ -85,13 +85,27 @@ app.post("/api/image", async (req, res) => {
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
     if (!c.key) throw new HttpErr(503, "missing_key");
-    const r = await fetch(imageProvider.url(c), {
+    let activeImageProvider = provider;
+    let r = await fetch(imageProvider.url(c), {
       method: "POST",
       headers: { "Content-Type": "application/json", ...imageProvider.headers(c) },
       body: JSON.stringify(imageProvider.body(c, text))
     });
-    if (!r.ok) await fail(r, provider + "-image");
-    const image = imageProvider.pick(await r.json());
+    if (!r.ok && activeImageProvider === "openai" && r.status === 429 && cfg().gemini.key) {
+      await r.body?.cancel().catch(() => {});
+      activeImageProvider = "gemini";
+      const gc = cfg().gemini;
+      const gp = IMAGE_PROVIDERS.gemini;
+      console.warn("image provider fallback: openai -> gemini (429)");
+      r = await fetch(gp.url(gc), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...gp.headers(gc) },
+        body: JSON.stringify(gp.body(gc, text))
+      });
+    }
+    if (!r.ok) await fail(r, activeImageProvider + "-image");
+    const imageProviderUsed = IMAGE_PROVIDERS[activeImageProvider];
+    const image = imageProviderUsed.pick(await r.json());
     if (!image) throw new HttpErr(502, "image_response_invalid");
     res.json(image);
   } catch (e) {
