@@ -49,7 +49,7 @@ function contextChars(messages) { return messages.reduce((total, m) => total + m
 const hits = new Map();
 function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter((t) => n - t < 60000); a.push(n); hits.set(ip, a); return a.length > 20; }
 
-app.get("/api/providers", (_q, res) => { const c = cfg(); res.json(Object.fromEntries(Object.keys(c).map((k) => [k, !!c[k].key]))); });
+app.get("/api/providers", (_q, res) => { const c = cfg(); res.json(Object.fromEntries(["openai", "claude", "gemini"].map((k) => [k, !!c[k].key]))); });
 
 const IMAGE_PROVIDERS = {
   openai: {
