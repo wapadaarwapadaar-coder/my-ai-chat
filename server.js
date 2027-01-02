@@ -12,6 +12,7 @@ const cfg = () => ({
   claude: { key: process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5" },
   gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-flash-latest" },
   stability: { key: process.env.STABILITY_API_KEY },
+  cloudflare: { key: process.env.CLOUDFLARE_API_TOKEN, accountId: process.env.CLOUDFLARE_ACCOUNT_ID, model: process.env.CLOUDFLARE_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell" },
 });
 class HttpErr extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 async function fail(r, provider) {
@@ -83,6 +84,28 @@ const IMAGE_PROVIDERS = {
       return null;
     }
   },
+  cloudflare: {
+    request: async (c, prompt) => {
+      if (!c.accountId) throw new HttpErr(503, "missing_cloudflare_account_id");
+      const model = encodeURIComponent(c.model);
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${c.accountId}/ai/run/${model}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key },
+        body: JSON.stringify({ prompt })
+      });
+      if (!r.ok) await fail(r, "cloudflare-image");
+      const contentType = r.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const d = await r.json();
+        const image = d.result?.image || d.image || d.result?.data;
+        if (image) return { data: image, mime: d.result?.mimeType || d.result?.mime_type || "image/jpeg" };
+        throw new HttpErr(502, "image_response_invalid");
+      }
+      const bytes = Buffer.from(await r.arrayBuffer());
+      if (!bytes.length) throw new HttpErr(502, "image_response_invalid");
+      return { data: bytes.toString("base64"), mime: contentType.split(";")[0] || "image/jpeg" };
+    }
+  },
   stability: {
     request: async (c, prompt) => {
       const form = new FormData();
@@ -107,10 +130,10 @@ app.post("/api/image", async (req, res) => {
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
     if (provider === "claude") throw new HttpErr(400, "image_provider_unsupported");
-    if (!["openai", "gemini", "stability"].includes(provider)) throw new HttpErr(400, "bad_provider");
+    if (!["openai", "gemini", "stability", "cloudflare"].includes(provider)) throw new HttpErr(400, "bad_provider");
 
     const settings = cfg();
-    const order = [provider, "openai", "gemini", "stability"].filter((name, i, all) => all.indexOf(name) === i);
+    const order = [provider, "cloudflare", "openai", "gemini", "stability"].filter((name, i, all) => all.indexOf(name) === i);
     const attempted = [];
     let lastError = null;
     for (const name of order) {
