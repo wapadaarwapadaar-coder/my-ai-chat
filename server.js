@@ -11,6 +11,7 @@ const cfg = () => ({
   openai: { key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || "gpt-4o-mini" },
   claude: { key: process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5" },
   gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-flash-latest" },
+  cloudflare: { key: process.env.CLOUDFLARE_API_TOKEN, accountId: process.env.CLOUDFLARE_ACCOUNT_ID, model: process.env.CLOUDFLARE_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell" },
 });
 class HttpErr extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 async function fail(r, provider) {
@@ -71,6 +72,21 @@ const IMAGE_PROVIDERS = {
       }
       return null;
     }
+  },
+  cloudflare: {
+    url: (c) => `https://api.cloudflare.com/client/v4/accounts/${c.accountId}/ai/run/${c.model}`,
+    headers: (c) => ({ Authorization: "Bearer " + c.key }),
+    body: (c, prompt) => ({ prompt }),
+    pickResponse: async (r) => {
+      const contentType = r.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const d = await r.json();
+        const image = d.result?.image || d.image || d.result?.data;
+        return image ? { data: image, mime: d.result?.mimeType || d.result?.mime_type || "image/jpeg" } : null;
+      }
+      const bytes = Buffer.from(await r.arrayBuffer());
+      return bytes.length ? { data: bytes.toString("base64"), mime: contentType.split(";")[0] || "image/jpeg" } : null;
+    }
   }
 };
 
@@ -78,36 +94,43 @@ app.post("/api/image", async (req, res) => {
   try {
     if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
     const { provider = "openai", prompt } = req.body || {};
-    const c = cfg()[provider];
-    const imageProvider = IMAGE_PROVIDERS[provider];
-    if (!c) throw new HttpErr(400, "bad_provider");
-    if (!imageProvider) throw new HttpErr(400, "image_provider_unsupported");
+    const settings = cfg();
+    if (!settings[provider]) throw new HttpErr(400, "bad_provider");
+    if (provider === "claude" || !IMAGE_PROVIDERS[provider]) throw new HttpErr(400, "image_provider_unsupported");
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
-    if (!c.key) throw new HttpErr(503, "missing_key");
-    let activeImageProvider = provider;
-    let r = await fetch(imageProvider.url(c), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...imageProvider.headers(c) },
-      body: JSON.stringify(imageProvider.body(c, text))
-    });
-    if (!r.ok && activeImageProvider === "openai" && r.status === 429 && cfg().gemini.key) {
-      await r.body?.cancel().catch(() => {});
-      activeImageProvider = "gemini";
-      const gc = cfg().gemini;
-      const gp = IMAGE_PROVIDERS.gemini;
-      console.warn("image provider fallback: openai -> gemini (429)");
-      r = await fetch(gp.url(gc), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...gp.headers(gc) },
-        body: JSON.stringify(gp.body(gc, text))
-      });
+
+    const order = [provider, "cloudflare", "openai", "gemini"].filter((name, i, all) => all.indexOf(name) === i);
+    const attempted = [];
+    let lastError = null;
+    for (const name of order) {
+      const c = settings[name];
+      const imageProvider = IMAGE_PROVIDERS[name];
+      if (!c?.key || (name === "cloudflare" && !c.accountId)) continue;
+      attempted.push(name);
+      try {
+        const r = await fetch(imageProvider.url(c), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...imageProvider.headers(c) },
+          body: JSON.stringify(imageProvider.body(c, text))
+        });
+        if (!r.ok) await fail(r, name + "-image");
+        const image = name === "cloudflare"
+          ? await imageProvider.pickResponse(r)
+          : imageProvider.pick(await r.json());
+        if (image?.data) {
+          if (name !== provider) console.warn("image provider fallback:", provider, "->", name);
+          return res.json(image);
+        }
+        throw new HttpErr(502, "image_response_invalid");
+      } catch (error) {
+        lastError = error;
+        console.warn("image provider unavailable:", name, error.code || error.status || "unknown");
+      }
     }
-    if (!r.ok) await fail(r, activeImageProvider + "-image");
-    const imageProviderUsed = IMAGE_PROVIDERS[activeImageProvider];
-    const image = imageProviderUsed.pick(await r.json());
-    if (!image) throw new HttpErr(502, "image_response_invalid");
-    res.json(image);
+    if (!attempted.length) throw new HttpErr(503, "missing_image_provider_key");
+    if (lastError) throw lastError;
+    throw new HttpErr(502, "image_error");
   } catch (e) {
     if (!e.status) console.error("image error:", e.message);
     res.status(e.status || 502).json({ error: e.code || "image_error" });
