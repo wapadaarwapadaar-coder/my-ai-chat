@@ -105,16 +105,28 @@ app.post("/api/chat", async (req, res) => {
   try {
     if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
     const { provider = "openai", messages, mode = "chat" } = req.body || {};
-    const c = cfg()[provider], p = P[provider];
-    if (!c) throw new HttpErr(400, "bad_provider");
+    let activeProvider = provider;
+    let c = cfg()[activeProvider], p = P[activeProvider];
+    if (!c || !p) throw new HttpErr(400, "bad_provider");
     if (!Array.isArray(messages) || !messages.length || messages.length > 40) throw new HttpErr(400, "bad_messages");
     const clean = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 8000) }));
     if (contextChars(clean) > MAX_CONTEXT_CHARS) throw new HttpErr(413, "context_too_large");
     if (!c.key) throw new HttpErr(503, "missing_key");
     const st = !!req.body.stream && mode !== "svg";
-    const r = await fetch(p.url(c, st), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", ...p.h(c) },
+    let r = await fetch(p.url(c, st), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", ...p.h(c) },
       body: JSON.stringify(p.body(c, clean, mode === "svg" ? SVG_SYS : SYSTEM, st)) });
-    if (!r.ok) await fail(r, provider);
+
+    // If OpenAI has exhausted its quota/rate limit, transparently retry with Gemini.
+    if (!r.ok && activeProvider === "openai" && r.status === 429 && cfg().gemini.key) {
+      await r.body?.cancel().catch(() => {});
+      activeProvider = "gemini";
+      c = cfg()[activeProvider];
+      p = P[activeProvider];
+      console.warn("provider fallback: openai -> gemini (429)");
+      r = await fetch(p.url(c, st), { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", ...p.h(c) },
+        body: JSON.stringify(p.body(c, clean, mode === "svg" ? SVG_SYS : SYSTEM, st)) });
+    }
+    if (!r.ok) await fail(r, activeProvider);
     if (!st) return res.json({ text: p.once(await r.json()) });
     res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" }); res.flushHeaders();
     try {
