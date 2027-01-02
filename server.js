@@ -11,6 +11,7 @@ const cfg = () => ({
   openai: { key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || "gpt-4o-mini" },
   claude: { key: process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5" },
   gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-flash-latest" },
+  stability: { key: process.env.STABILITY_API_KEY },
 });
 class HttpErr extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 async function fail(r, provider) {
@@ -52,24 +53,49 @@ app.get("/api/providers", (_q, res) => { const c = cfg(); res.json(Object.fromEn
 
 const IMAGE_PROVIDERS = {
   openai: {
-    url: () => "https://api.openai.com/v1/images/generations",
-    headers: (c) => ({ Authorization: "Bearer " + c.key }),
-    body: (c, prompt) => ({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt, size: "1024x1024" }),
-    pick: (d) => d.data?.[0]?.b64_json ? { data: d.data[0].b64_json, mime: "image/png" } : null
+    request: async (c, prompt) => {
+      const r = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key },
+        body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare", prompt, size: "1024x1024" })
+      });
+      if (!r.ok) await fail(r, "openai-image");
+      const d = await r.json();
+      return d.data?.[0]?.b64_json ? { data: d.data[0].b64_json, mime: "image/png" } : null;
+    }
   },
   gemini: {
-    url: () => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image")}:generateContent`,
-    headers: (c) => ({ "x-goog-api-key": c.key }),
-    body: (c, prompt) => ({
-      contents: [{ role: "user", parts: [{ text: "Generate an image: " + prompt }] }],
-      generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
-    }),
-    pick: (d) => {
+    request: async (c, prompt) => {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image")}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": c.key },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: "Generate an image: " + prompt }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+        })
+      });
+      if (!r.ok) await fail(r, "gemini-image");
+      const d = await r.json();
       for (const part of d.candidates?.[0]?.content?.parts || []) {
         const image = part.inlineData || part.inline_data;
         if (image?.data) return { data: image.data, mime: image.mimeType || image.mime_type || "image/png" };
       }
       return null;
+    }
+  },
+  stability: {
+    request: async (c, prompt) => {
+      const form = new FormData();
+      form.append("prompt", prompt);
+      form.append("output_format", "png");
+      const r = await fetch("https://api.stability.ai/v2beta/stable-image/generate/core", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + c.key, Accept: "image/*" },
+        body: form
+      });
+      if (!r.ok) await fail(r, "stability-image");
+      const bytes = Buffer.from(await r.arrayBuffer());
+      return { data: bytes.toString("base64"), mime: r.headers.get("content-type") || "image/png" };
     }
   }
 };
@@ -78,36 +104,33 @@ app.post("/api/image", async (req, res) => {
   try {
     if (limited(req.ip)) throw new HttpErr(429, "server_rate_limited");
     const { provider = "openai", prompt } = req.body || {};
-    const c = cfg()[provider];
-    const imageProvider = IMAGE_PROVIDERS[provider];
-    if (!c) throw new HttpErr(400, "bad_provider");
-    if (!imageProvider) throw new HttpErr(400, "image_provider_unsupported");
     const text = String(prompt || "").trim().slice(0, 4000);
     if (!text) throw new HttpErr(400, "bad_prompt");
-    if (!c.key) throw new HttpErr(503, "missing_key");
-    let activeImageProvider = provider;
-    let r = await fetch(imageProvider.url(c), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...imageProvider.headers(c) },
-      body: JSON.stringify(imageProvider.body(c, text))
-    });
-    if (!r.ok && activeImageProvider === "openai" && r.status === 429 && cfg().gemini.key) {
-      await r.body?.cancel().catch(() => {});
-      activeImageProvider = "gemini";
-      const gc = cfg().gemini;
-      const gp = IMAGE_PROVIDERS.gemini;
-      console.warn("image provider fallback: openai -> gemini (429)");
-      r = await fetch(gp.url(gc), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...gp.headers(gc) },
-        body: JSON.stringify(gp.body(gc, text))
-      });
+    if (!["openai", "gemini", "stability"].includes(provider)) throw new HttpErr(400, "bad_provider");
+
+    const settings = cfg();
+    const order = [provider, "openai", "gemini", "stability"].filter((name, i, all) => all.indexOf(name) === i);
+    const attempted = [];
+    let lastError = null;
+    for (const name of order) {
+      const key = settings[name]?.key;
+      if (!key) continue;
+      attempted.push(name);
+      try {
+        const image = await IMAGE_PROVIDERS[name].request(settings[name], text);
+        if (image?.data) {
+          if (name !== provider) console.warn("image provider fallback:", provider, "->", name);
+          return res.json(image);
+        }
+        throw new HttpErr(502, "image_response_invalid");
+      } catch (error) {
+        lastError = error;
+        console.warn("image provider unavailable:", name, error.code || error.status || "unknown");
+      }
     }
-    if (!r.ok) await fail(r, activeImageProvider + "-image");
-    const imageProviderUsed = IMAGE_PROVIDERS[activeImageProvider];
-    const image = imageProviderUsed.pick(await r.json());
-    if (!image) throw new HttpErr(502, "image_response_invalid");
-    res.json(image);
+    if (!attempted.length) throw new HttpErr(503, "missing_image_provider_key");
+    if (lastError) throw lastError;
+    throw new HttpErr(502, "image_error");
   } catch (e) {
     if (!e.status) console.error("image error:", e.message);
     res.status(e.status || 502).json({ error: e.code || "image_error" });
