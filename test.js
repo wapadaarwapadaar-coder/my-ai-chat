@@ -134,7 +134,7 @@ test("Cloudflare Workers AI generates an image through the REST API", async (t) 
     });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { data: "aGVsbG8=", mime: "image/jpeg" });
-    assert.match(requestedUrl, /accounts\/test-account-id\/ai\/run\/@cf%2Fblack-forest-labs%2Fflux-1-schnell$/);
+    assert.match(requestedUrl, /accounts\/test-account-id\/ai\/run\/@cf\/black-forest-labs\/flux-1-schnell$/);
     assert.equal(requestedOptions.headers.Authorization, "Bearer test-cloudflare-token");
     assert.deepEqual(JSON.parse(requestedOptions.body), { prompt: "A gold chair" });
   } finally {
