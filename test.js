@@ -105,3 +105,38 @@ test("Cloudflare Workers AI image route calls FLUX.1 schnell and returns image d
     else process.env.CLOUDFLARE_ACCOUNT_ID = oldAccount;
   }
 });
+
+
+test("Cloudflare API errors include the provider error code and message in logs", async (t) => {
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const keys = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "OPENAI_API_KEY", "GEMINI_API_KEY"];
+  const old = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-token";
+  process.env.CLOUDFLARE_ACCOUNT_ID = "test-account-id";
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  const realFetch = global.fetch;
+  const realError = console.error;
+  const logs = [];
+  console.error = (...args) => logs.push(args.join(" "));
+  global.fetch = async () => new Response(JSON.stringify({
+    success: false,
+    errors: [{ code: 10000, message: "Invalid account identifier" }]
+  }), { status: 404, headers: { "Content-Type": "application/json" } });
+  try {
+    const response = await realFetch("http://127.0.0.1:" + server.address().port + "/api/image", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "cloudflare", prompt: "A gold chair" })
+    });
+    assert.equal(response.status, 502);
+    assert.ok(logs.some((line) => line.includes("10000: Invalid account identifier")));
+  } finally {
+    global.fetch = realFetch;
+    console.error = realError;
+    for (const key of keys) {
+      if (old[key] === undefined) delete process.env[key];
+      else process.env[key] = old[key];
+    }
+  }
+});

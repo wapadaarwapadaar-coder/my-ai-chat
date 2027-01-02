@@ -16,7 +16,13 @@ const cfg = () => ({
 class HttpErr extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 async function fail(r, provider) {
   let detail = "";
-  try { const d = await r.json(); detail = d.error?.code || d.error?.type || d.error?.message || ""; } catch {}
+  try {
+    const d = await r.json();
+    const cfError = Array.isArray(d.errors) ? d.errors[0] : null;
+    detail = d.error?.code || d.error?.type || d.error?.message ||
+      (cfError ? [cfError.code, cfError.message].filter(Boolean).join(": ") : "") ||
+      (Array.isArray(d.messages) ? d.messages.join("; ") : "");
+  } catch {}
   console.error("provider error:", provider, r.status, String(detail).slice(0, 180));
   if (r.status === 401 || r.status === 403) throw new HttpErr(502, "provider_auth");
   if (r.status === 429) throw new HttpErr(429, "provider_rate_limited");
